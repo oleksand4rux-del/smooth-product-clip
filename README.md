@@ -54,3 +54,7 @@ python scripts/assemble.py shots clip.mp4
 ```
 
 All options are in [references/engine.md](references/engine.md).
+
+## License
+
+[MIT](LICENSE)
