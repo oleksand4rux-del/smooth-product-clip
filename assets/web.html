@@ -1,0 +1,45 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Web clip</title>
+<!-- Starter: a website or web app with a cursor. Replace the interface and scene with the real product. -->
+<style>
+*{box-sizing:border-box;margin:0}body{font:500 16px/1.4 "Segoe UI",system-ui,sans-serif;color:#15171A;-webkit-font-smoothing:antialiased}
+#scene{position:absolute;inset:0;background:linear-gradient(#DCE4E6,#EEF0EA 62%,#D9DDCF)}
+.glass{position:absolute;left:112px;top:80px;width:1216px;height:920px;border-radius:40px;background:linear-gradient(160deg,rgba(255,255,255,.34),rgba(255,255,255,.18) 50%,rgba(255,255,255,.28));backdrop-filter:blur(22px) saturate(1.2);box-shadow:0 0 0 1px rgba(30,36,24,.07),0 24px 60px -28px rgba(28,36,20,.3),inset 0 0 0 1.25px rgba(255,255,255,.5)}
+#screen{position:absolute;left:128px;top:96px;width:1184px;height:888px;border-radius:24px;overflow:hidden;background:#F7F8F6}
+nav{display:flex;justify-content:space-between;padding:28px 36px;font-size:15px}nav span{cursor:pointer;color:#5B6066;margin-left:26px}
+h1{font-size:52px;line-height:1.08;font-weight:600;letter-spacing:-.02em;text-align:center;margin-top:52px}h1 div{display:block}
+#card{position:absolute;left:322px;top:300px;width:540px;padding:28px;border-radius:24px;background:#fff;box-shadow:0 24px 60px -24px rgba(20,24,20,.2)}
+label{display:block;font-size:14px;color:#5B6066;margin:0 0 8px}.f{position:relative;height:56px;border-radius:12px;background:#F2F3F1;padding:16px 18px;font-size:17px;margin-bottom:20px}
+.ring{position:absolute;inset:0;border-radius:12px;box-shadow:inset 0 0 0 1.5px #15171A}.ph{position:absolute;left:18px;top:16px;color:#7A7F85}
+#row{display:flex;justify-content:space-between;align-items:baseline;margin:4px 0 22px}#price{font-size:30px;font-weight:600;line-height:1.2}
+#send{position:relative;height:60px;border-radius:14px;background:#1F5A3D;color:#fff;font-size:17px;overflow:hidden}#send div{position:absolute;inset:0;display:grid;place-items:center}
+/* the engine sets --hover and --down (0 to 1) on whatever the pointer is over; cursor decides which pointer is drawn */
+#mail{cursor:text;background:color-mix(in srgb,#F2F3F1,#15171A calc(var(--hover,0)*3%))}
+#send{cursor:pointer;background:color-mix(in srgb,color-mix(in srgb,#1F5A3D,#fff calc(var(--hover,0)*11%)),#0A2417 calc(var(--down,0)*38%))}
+</style>
+<div id="stage"><div id="world"><div id="scene"></div><div class="glass"></div>
+<div id="screen"><nav><b>Fieldnote</b><div><span>Plans</span><span>Help</span></div></nav>
+<h1><div class="line">Bring your team</div><div class="line">into the notebook</div></h1>
+<div id="card" data-moves><label>Email</label><div class="f" id="mail"><div class="ring"></div><span class="ph">name@company.com</span><span id="typed"></span></div>
+<div id="row"><span>Two seats, monthly</span><span id="price"></span></div>
+<div id="send"><div id="l1">Send invite</div><div id="l2">Invite sent</div></div></div></div></div></div>
+<script src="motion.js"></script>
+<script>
+// Story beats in seconds. Everything below refers to these, so timing changes in one place.
+const FOCUS = 1.75, TYPE = 2.1, PRICE = 3.7, SEND = 5.4, SENT = 5.9, OFF = 8.4, BACK = 9.1, D = 12;
+Motion.clip({
+  size: [1440, 1080], out: [1600, 1200], duration: D,
+  cursor: { home: [1130, 860], clicks: [{ t: FOCUS, on: '#mail' }, { t: SEND, on: '#send', offset: [120, 8] }], moves: [{ t: 6.9, to: [1130, 860] }] },
+  // the cursor leaves at click minus 1.05 s; the camera follows about 0.2 s later
+  shots: [{ t: FOCUS - .85, zoom: 2, on: '#card', offset: [0, 96] }, { t: 6.8, zoom: 1 }],
+  draw(t, m) {
+    m.reveal('.line', { in: BACK + .1, out: OFF });
+    const late = t >= BACK;                                       // the card is hidden here, so it resets unseen
+    m.set('#card', late ? { o: m.prog(BACK, .5), y: 24 * (1 - m.prog(BACK, .6)) } : { o: 1 - m.prog(OFF, .25, m.ease.fade) });
+    m.set('.ring', { o: late ? 0 : m.span(FOCUS, SEND, .15, .15) });
+    m.set('.ph', { o: late || t < TYPE ? 1 : 0 }); m.type('#typed', 'mila@northlab.co', { at: TYPE, focus: FOCUS + .05, until: BACK, blinkUntil: SEND });
+    m.digits('#price', late ? [[0, '$12.00'], [99, '$24.00']] : [[0, '$12.00'], [PRICE, '$24.00']], { align: 'right' });
+    m.press('#send'); const s = late ? 0 : m.prog(SENT, .28), a = late ? 0 : m.prog(SENT - .08, .12);
+    m.set('#l1', { o: 1 - a, y: -6 * a, blur: 2 * a }); m.set('#l2', { o: s, y: 8 * (1 - s), blur: 2 * (1 - s) });
+  },
+});
+</script></html>

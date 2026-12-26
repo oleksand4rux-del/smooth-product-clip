@@ -1,0 +1,42 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Mobile clip</title>
+<!-- Starter: a phone app driven by touch. Replace the screens and scene with the real product. -->
+<style>
+*{box-sizing:border-box;margin:0}body{font:500 16px/1.35 "Segoe UI",system-ui,sans-serif;color:#16181C;-webkit-font-smoothing:antialiased}
+#scene{position:absolute;inset:0;background:linear-gradient(#E9E5DC,#DDD8CC)}
+/* the phone is laid out in its own points (390 x 844) and scaled as a whole; --k is the scale */
+#phone{--k:1.12;position:absolute;left:50%;top:50%;width:390px;height:844px;transform:translate(-50%,-50%) scale(var(--k));border-radius:56px;background:#F6F5F2;overflow:hidden}
+#body{--k:1.12;position:absolute;left:50%;top:50%;width:414px;height:868px;transform:translate(-50%,-50%) scale(var(--k));border-radius:68px;background:#17181B;box-shadow:inset 0 0 0 1.5px #55575C,0 40px 80px -30px rgba(50,42,28,.45)}
+.bar{position:absolute;left:0;right:0;top:0;height:54px;padding:17px 34px;display:flex;justify-content:space-between;font-weight:600;z-index:5}.isl{position:absolute;left:50%;top:11px;width:122px;height:36px;margin-left:-61px;border-radius:18px;background:#0B0B0C;z-index:6}
+.scr{position:absolute;inset:0;background:#F6F5F2}h2{font-size:32px;line-height:1.1;font-weight:650;letter-spacing:-.015em;padding:72px 20px 16px;background:#F6F5F2;position:relative;z-index:2}
+#view{position:absolute;inset:0;padding:130px 20px 0}.r{height:88px;border-radius:18px;background:#fff;margin-bottom:10px;padding:18px;display:flex;justify-content:space-between}.r small{display:block;font-size:14px;color:#666A70;margin-top:3px}
+#dim{position:absolute;inset:0;background:#0E0F12;z-index:8}#sheet{position:absolute;left:0;right:0;bottom:0;height:400px;border-radius:32px 32px 0 0;background:#fff;padding:14px 20px;z-index:9}
+.grab{width:36px;height:5px;border-radius:3px;background:#D4D5D8;margin:0 auto 22px}#sheet h3{font-size:24px;font-weight:650}#sheet p{color:#666A70;margin:4px 0 26px}
+.tot{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:26px}#sum{font-size:32px;font-weight:650;line-height:1.2}.step{display:flex;gap:10px}.step div{width:48px;height:48px;border-radius:14px;background:#F0EFEB;display:grid;place-items:center;font-size:22px}
+#pay{position:relative;height:56px;border-radius:16px;background:#B5421F;color:#fff;font-size:17px}#pay div{position:absolute;inset:0;display:grid;place-items:center}
+</style>
+<div id="stage"><div id="world"><div id="scene"></div><div id="body"></div>
+<div id="phone"><div class="bar"><span>9:41</span><span></span></div><div class="isl"></div>
+<div class="scr"><h2>Departures</h2><div id="view"><div id="list" data-moves></div></div></div>
+<div id="dim"></div><div id="sheet" data-moves><div class="grab"></div><h3>Lviv to Krakow</h3><p>Leaves 14:20, platform 3</p>
+<div class="tot"><span id="sum"></span><div class="step"><div>&minus;</div><div id="plus">+</div></div></div><div id="pay"><div id="p1">Buy ticket</div><div id="p2">Ticket saved</div></div></div></div></div></div>
+<script src="motion.js"></script>
+<script>
+const rows = [['Kyiv', '09:10', '$18'], ['Odesa', '10:05', '$21'], ['Rivne', '10:40', '$9'], ['Lutsk', '11:15', '$11'], ['Uzhhorod', '12:30', '$16'], ['Ternopil', '13:05', '$8'], ['Krakow', '14:20', '$24'], ['Warsaw', '15:00', '$32'], ['Prague', '16:45', '$41'], ['Vienna', '18:10', '$47'], ['Brno', '19:30', '$38'], ['Berlin', '20:15', '$55']];
+document.getElementById('list').innerHTML = rows.map(([a, b, c]) => `<div class="r" id="r-${a}"><div>${a}<small>${b}</small></div><b>${c}</b></div>`).join('');
+const SWIPE = 1, OPEN = 2.9, PLUS = 4.7, PAY = 6.3, DONE = 6.8, CLOSE = 8.7, UP = 9.3, D = 12.5;
+Motion.clip({
+  size: [1440, 1080], out: [1600, 1200], duration: D, touchSize: 50,
+  // the swipe moves the finger and the list together, then the list coasts; the second one goes back up for the loop
+  scrolls: { list: [{ t: SWIPE, by: -390, on: '#view', offset: [60, 140] }, { t: UP, by: 390, on: '#view', offset: [60, -60] }] },
+  taps: [{ t: OPEN, on: '#r-Krakow' }, { t: PLUS, on: '#plus' }, { t: PAY, on: '#pay' }],
+  shots: [{ t: OPEN + .1, zoom: 1.9, on: '#sheet' }, { t: CLOSE - .55, zoom: 1 }],
+  draw(t, m) {
+    m.set('#list', { y: m.scroll('list') }); m.press('#r-Krakow');
+    const k = m.track(0, [[OPEN + .08, 1], [CLOSE, 0]], 9);       // the sheet and the dim share one spring
+    m.set('#sheet', { y: 410 * (1 - k) }); m.set('#dim', { o: .4 * k });
+    const late = t > CLOSE + 1; m.digits('#sum', late ? [[0, '$24'], [99, '$48']] : [[0, '$24'], [PLUS + .05, '$48']]);
+    m.press('#plus', .94); m.press('#pay'); const a = late ? 0 : m.prog(DONE - .08, .12), s = late ? 0 : m.prog(DONE, .28);
+    m.set('#p1', { o: 1 - a, y: -6 * a, blur: 2 * a }); m.set('#p2', { o: s, y: 8 * (1 - s), blur: 2 * (1 - s) });
+  },
+});
+</script></html>
